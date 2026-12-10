@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="WarpGeo-VLA helps drones follow language instructions by predicting what they will see after moving.">
+  <title>WarpGeo‑VLA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Text&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="header wrap">
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true"></span>WarpGeo‑VLA</a>
+    <nav aria-label="Main navigation"><a href="#paradigms">Paradigms</a><a href="#method">Method</a><a href="#results">Results</a><a href="#demo">Demos</a><a href="#citation">Cite</a><a class="paper" href="media/paper.pdf">Paper <small>PDF</small></a></nav>
+  </header>
+  <main id="main">
+    <div class="hero-stage">
+    <section id="motivation" class="hero" aria-labelledby="headline">
+      <div id="hero-flight" class="hero-backdrop" aria-hidden="true">
+        <video muted loop playsinline preload="none" poster="media/demos/13.jpg" tabindex="-1"><source src="media/demos/13.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="media/demos/05.jpg" tabindex="-1"><source src="media/demos/05.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="media/demos/19.jpg" tabindex="-1"><source src="media/demos/19.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="media/demos/01.jpg" tabindex="-1"><source src="media/demos/01.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="media/demos/22.jpg" tabindex="-1"><source src="media/demos/22.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="media/demos/02.jpg" tabindex="-1"><source src="media/demos/02.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="media/demos/11.jpg" tabindex="-1"><source src="media/demos/11.mp4" type="video/mp4"></video>
+        <video muted loop playsinline preload="none" poster="media/demos/24.jpg" tabindex="-1"><source src="media/demos/24.mp4" type="video/mp4"></video>
+      </div>
+      <div class="intro wrap">
+        <h1 id="headline">Warp your view.<br><em>Rethink your action.</em></h1>
+        <p>WarpGeo‑VLA helps drones follow language instructions by predicting what they will see after moving.</p>
+        <div class="actions">
+          <a class="primary" href="media/paper.pdf">Read the paper</a>
+          <a class="secondary" href="#demo">Explore demos</a>
+        </div>
+      </div>
+      <button class="motion-toggle" type="button" aria-label="Pause background video" aria-controls="hero-flight" hidden><span aria-hidden="true"></span></button>
+      <a class="hero-next" href="#paradigms" aria-label="Jump to policy paradigms"><span aria-hidden="true"></span></a>
+    </section>
+    </div>
+    <div class="wrap">
+    <section class="chapter paradigms" id="paradigms" aria-labelledby="paradigms-title">
+    <figure class="teaser">
+      <a class="diagram" href="media/teaser.png" aria-label="Open the full teaser figure"><img src="media/teaser.png" width="1512" height="1368" alt="Comparison of vision-language-action models, world action models, and WarpGeo-VLA. WarpGeo-VLA predicts future geometry from a proposed move and uses it to refine the action." loading="lazy"></a>
+    </figure>
+    <div class="chapter-head">
+      <h2 id="paradigms-title">Policy paradigms</h2>
+      <p><strong>Vision-language-action models (VLAs)</strong> use the current image and instruction to predict actions directly. They typically leave depth and 3D spatial relationships implicit.</p>
+      <p><strong>World action models (WAMs)</strong> predict future images or visual features alongside actions. Those predictions can show how the view changes while still leaving depth and 3D relationships implicit.</p>
+      <p><strong>Geometric foundation model (GFM) policies</strong> represent scene geometry explicitly, but geometry pretraining alone does not align what the camera sees with what the instruction asks the drone to do.</p>
+    </div>
+      <section id="why-geometry" class="motivation" aria-labelledby="why-geometry-title">
+        <h3 id="why-geometry-title">Why predict future geometry?</h3>
+        <div class="motivation-points">
+          <p><strong>Link actions to their geometric consequences.</strong> A proposed move determines the future camera pose. Predicting depth at that pose shows where surfaces and targets are expected to be after the move, giving the policy explicit geometry to refine the instruction-conditioned action.</p>
+          <p><strong>Account for viewpoint change before predicting depth.</strong> A large translation or turn shifts surfaces in the image and changes what is visible. WarpGeo‑VLA uses the current depth and proposed camera pose to reproject the observed RGB into that viewpoint, giving the future-depth predictor a view already aligned with the proposed motion.</p>
+        </div>
+      </section>
+    </section>
+
+    <section id="method" class="chapter" aria-labelledby="method-title">
+      <div class="chapter-head">
+        <h2 id="method-title">Predict the next view</h2>
+        <p>WarpGeo‑VLA uses scene depth to preview a proposed move before the drone executes it.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Propose a move</h3><p>Use the camera image and the instruction to predict a sequence of actions.</p></li>
+        <li><h3>Preview the view</h3><p>Use depth to project the current image into the proposed camera position.</p></li>
+        <li><h3>Refine the action</h3><p>Use the predicted geometry to update the movement command.</p></li>
+      </ol>
+      <a class="diagram" href="media/method.png" aria-label="Open the full method diagram"><img src="media/method.png" width="1389" height="847" alt="WarpGeo-VLA architecture showing the initial motion proposal, view warping and geometry-based action refinement." loading="lazy"></a>
+    </section>
+    <section id="results" class="chapter" aria-labelledby="results-title">
+      <div class="chapter-head">
+        <h2 id="results-title">Benchmark results</h2>
+        <p>Compared with WorldVLN, WarpGeo‑VLA gains 5.86 points in outdoor success rate and 19.37 points indoors.</p>
+      </div>
+      <div class="full-tables">
+        <div class="table-card table-scroll" tabindex="0" role="region" aria-label="UAV-Flow-Sim results">
+          <table>
+            <caption>UAV-Flow-Sim <span>Outdoor</span></caption>
+            <thead><tr><th scope="col">Model</th><th scope="col">Approach</th><th scope="col">Retreat</th><th scope="col">Pass</th><th scope="col">Land</th><th scope="col">Turn</th><th scope="col">Move</th><th scope="col">Shift</th><th scope="col">Rotate</th><th scope="col">Surround</th><th scope="col"><abbr title="Ascend and descend">A/D</abbr></th><th scope="col">Overall</th><th scope="col">Mean</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Seq2Seq-UAV</th><td>0.00</td><td>0.00</td><td>2.50</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.37</td><td>0.25</td></tr>
+              <tr><th scope="row">CMA-UAV</th><td>0.00</td><td><u>91.67</u></td><td>25.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>0.00</td><td>7.69</td><td>11.67</td></tr>
+              <tr><th scope="row">Travel-UAV</th><td>42.86</td><td><strong>100.00</strong></td><td>32.50</td><td>40.74</td><td>6.67</td><td>6.67</td><td>75.51</td><td>40.00</td><td><strong>100.00</strong></td><td>78.95</td><td>50.18</td><td>52.39</td></tr>
+              <tr><th scope="row">OpenVLA-UAV</th><td>47.62</td><td><strong>100.00</strong></td><td>55.00</td><td>40.74</td><td><u>73.33</u></td><td>60.00</td><td><u>85.71</u></td><td>6.67</td><td><strong>100.00</strong></td><td><u>84.21</u></td><td>61.17</td><td>65.33</td></tr>
+              <tr><th scope="row">π₀-UAV</th><td>71.43</td><td><strong>100.00</strong></td><td><u>62.50</u></td><td>72.22</td><td><strong>80.00</strong></td><td><u>80.00</u></td><td>40.82</td><td><u>60.00</u></td><td><u>75.00</u></td><td>15.79</td><td>62.64</td><td>65.78</td></tr>
+              <tr><th scope="row">WorldVLN</th><td><strong>95.24</strong></td><td><u>91.67</u></td><td>40.00</td><td><strong>98.15</strong></td><td>53.33</td><td><strong>100.00</strong></td><td><u>85.71</u></td><td>33.33</td><td>41.67</td><td><strong>94.74</strong></td><td><u>78.02</u></td><td><u>73.38</u></td></tr>
+              <tr class="ours"><th scope="row">WarpGeo‑VLA</th><td><u>85.71</u></td><td><strong>100.00</strong></td><td><strong>75.00</strong></td><td><u>83.33</u></td><td>60.00</td><td>53.33</td><td><strong>97.96</strong></td><td><strong>73.33</strong></td><td><strong>100.00</strong></td><td><strong>94.74</strong></td><td><strong>83.88</strong></td><td><strong>82.34</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-card table-scroll" tabindex="0" role="region" aria-label="IndoorUAV-VLA results">
+          <table>
+            <caption>IndoorUAV-VLA <span>Indoor</span></caption>
+            <thead><tr><th rowspan="2" scope="col">Model</th><th scope="colgroup" colspan="2" class="group-start">Easy</th><th scope="colgroup" colspan="2" class="group-start">Medium</th><th scope="colgroup" colspan="2" class="group-start">Hard</th><th scope="colgroup" colspan="2" class="group-start">Average</th></tr><tr><th scope="col" class="group-start">SR</th><th scope="col">nDTW</th><th scope="col" class="group-start">SR</th><th scope="col">nDTW</th><th scope="col" class="group-start">SR</th><th scope="col">nDTW</th><th scope="col" class="group-start">SR</th><th scope="col">nDTW</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">GPT-4o</th><td class="group-start">30.30</td><td>12.30</td><td class="group-start">4.00</td><td>6.57</td><td class="group-start">1.96</td><td>4.84</td><td class="group-start">11.69</td><td>9.20</td></tr>
+              <tr><th scope="row">Seq2Seq</th><td class="group-start">1.60</td><td>2.63</td><td class="group-start">1.20</td><td>2.74</td><td class="group-start">1.03</td><td>3.03</td><td class="group-start">1.33</td><td>2.74</td></tr>
+              <tr><th scope="row">CMA</th><td class="group-start">1.28</td><td>1.75</td><td class="group-start">0.75</td><td>1.94</td><td class="group-start">1.03</td><td>2.01</td><td class="group-start">0.99</td><td>1.88</td></tr>
+              <tr><th scope="row">OpenVLA</th><td class="group-start">22.52</td><td>2.89</td><td class="group-start">1.19</td><td>1.12</td><td class="group-start">0.00</td><td>0.12</td><td class="group-start">7.81</td><td>2.42</td></tr>
+              <tr><th scope="row">π₀-FAST</th><td class="group-start">18.09</td><td>8.83</td><td class="group-start">5.26</td><td>2.93</td><td class="group-start">1.14</td><td>2.68</td><td class="group-start">8.62</td><td>4.71</td></tr>
+              <tr><th scope="row">NaVid</th><td class="group-start">25.31</td><td>13.10</td><td class="group-start">18.21</td><td>3.21</td><td class="group-start">2.31</td><td>1.72</td><td class="group-start">15.82</td><td>5.28</td></tr>
+              <tr><th scope="row">π₀</th><td class="group-start">46.58</td><td><u>14.52</u></td><td class="group-start">21.64</td><td>7.64</td><td class="group-start">7.55</td><td>4.27</td><td class="group-start">27.16</td><td>9.44</td></tr>
+              <tr><th scope="row">WorldVLN</th><td class="group-start"><u>49.43</u></td><td>13.04</td><td class="group-start"><u>37.72</u></td><td><u>14.52</u></td><td class="group-start"><strong>41.19</strong></td><td><u>12.80</u></td><td class="group-start"><u>41.76</u></td><td><u>13.48</u></td></tr>
+              <tr class="ours"><th scope="row">WarpGeo‑VLA</th><td class="group-start"><strong>77.90</strong></td><td><strong>26.97</strong></td><td class="group-start"><strong>57.08</strong></td><td><strong>21.05</strong></td><td class="group-start"><u>39.40</u></td><td><strong>15.22</strong></td><td class="group-start"><strong>61.13</strong></td><td><strong>21.28</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note">SR is success rate. Higher nDTW means the flight stays closer to the reference path. Scores are percentages.</p>
+    </section>
+    <section id="demo" class="chapter" aria-labelledby="demo-title">
+      <div class="chapter-head">
+        <h2 id="demo-title">Flight demos</h2>
+        <p>Pick a scenario to watch the corresponding clip.</p>
+      </div>
+      <div class="filters" hidden aria-label="Filter demo videos">
+        <button type="button" aria-pressed="true" data-filter="outdoor">Outdoor</button>
+        <button type="button" aria-pressed="false" data-filter="indoor">Indoor</button>
+        <button type="button" aria-pressed="false" data-filter="depth">Depth previews</button>
+      </div>
+      <div class="demo-grid">
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/01.jpg" aria-label="Approach">
+              <source src="media/demos/01.mp4" type="video/mp4">
+              <a href="media/demos/01.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Approach</h3><span>Navigate to the car from the left side</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/02.jpg" aria-label="Pass">
+              <source src="media/demos/02.mp4" type="video/mp4">
+              <a href="media/demos/02.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Pass</h3><span>Progress past the person from the right side</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/03.jpg" aria-label="Land">
+              <source src="media/demos/03.mp4" type="video/mp4">
+              <a href="media/demos/03.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Land</h3><span>Please land at the dog on the left side</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/04.jpg" aria-label="Retreat">
+              <source src="media/demos/04.mp4" type="video/mp4">
+              <a href="media/demos/04.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Retreat</h3><span>Back up from the streetlight ahead</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/05.jpg" aria-label="Orbit a target">
+              <source src="media/demos/05.mp4" type="video/mp4">
+              <a href="media/demos/05.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Orbit a target</h3><span>Orbit the person to the right at a 3.0-meter radius.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/06.jpg" aria-label="Turn">
+              <source src="media/demos/06.mp4" type="video/mp4">
+              <a href="media/demos/06.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Turn</h3><span>Turn to the direction of the person.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/07.jpg" aria-label="Move forward">
+              <source src="media/demos/07.mp4" type="video/mp4">
+              <a href="media/demos/07.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Move forward</h3><span>Navigate to a point 4.5 meters away from the individual</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/08.jpg" aria-label="Shift sideways">
+              <source src="media/demos/08.mp4" type="video/mp4">
+              <a href="media/demos/08.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Shift sideways</h3><span>Move 3.0 meters to the left at a 70-degree angle</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/09.jpg" aria-label="Rotate in place">
+              <source src="media/demos/09.mp4" type="video/mp4">
+              <a href="media/demos/09.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Rotate in place</h3><span>Turn right by 45 degrees</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/10.jpg" aria-label="Ascend and descend">
+              <source src="media/demos/10.mp4" type="video/mp4">
+              <a href="media/demos/10.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Ascend and descend</h3><span>Descend to 5.0 meters</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/11.jpg" aria-label="Pass — second example">
+              <source src="media/demos/11.mp4" type="video/mp4">
+              <a href="media/demos/11.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Pass — second example</h3><span>Please make way through the sculpture from the right side</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="outdoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/12.jpg" aria-label="Land — second example">
+              <source src="media/demos/12.mp4" type="video/mp4">
+              <a href="media/demos/12.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Land — second example</h3><span>Please land at the sculpture on the left side</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/13.jpg" aria-label="Ascend — easy">
+              <source src="media/demos/13.mp4" type="video/mp4">
+              <a href="media/demos/13.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Ascend — easy</h3><span>The camera rises along the window, moving from the snowy sill at the bottom up to the roof overhang visible at the top.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/14.jpg" aria-label="Descend — easy">
+              <source src="media/demos/14.mp4" type="video/mp4">
+              <a href="media/demos/14.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Descend — easy</h3><span>Fly down from the statues on the table to the floor below.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/15.jpg" aria-label="Move left — easy">
+              <source src="media/demos/15.mp4" type="video/mp4">
+              <a href="media/demos/15.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Move left — easy</h3><span>Fly left to the painting.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/16.jpg" aria-label="Move right — easy">
+              <source src="media/demos/16.mp4" type="video/mp4">
+              <a href="media/demos/16.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Move right — easy</h3><span>Fly right from the sliding patio doors toward the kitchen island.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/17.jpg" aria-label="Ascend — medium">
+              <source src="media/demos/17.mp4" type="video/mp4">
+              <a href="media/demos/17.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Ascend — medium</h3><span>Approach the staircase, then ascend it up to the top landing.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/18.jpg" aria-label="Descend — medium">
+              <source src="media/demos/18.mp4" type="video/mp4">
+              <a href="media/demos/18.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Descend — medium</h3><span>The camera moves forward toward the shower stall, then dips downward to frame the tiled floor.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/19.jpg" aria-label="Move left — medium">
+              <source src="media/demos/19.mp4" type="video/mp4">
+              <a href="media/demos/19.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Move left — medium</h3><span>Shift left to bring the door into view, then move forward toward it.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/20.jpg" aria-label="Move right — medium">
+              <source src="media/demos/20.mp4" type="video/mp4">
+              <a href="media/demos/20.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Move right — medium</h3><span>Approach the table, then turn right to the fireplace.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/21.jpg" aria-label="Ascend — hard">
+              <source src="media/demos/21.mp4" type="video/mp4">
+              <a href="media/demos/21.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Ascend — hard</h3><span>Ascend to reveal the desk and window, turn left toward the door, and move forward through the doorway into the room with the sink.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/22.jpg" aria-label="Descend — hard">
+              <source src="media/demos/22.mp4" type="video/mp4">
+              <a href="media/demos/22.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Descend — hard</h3><span>The camera first flies forward toward the blank wall, then descends to reveal the staircase railing, and finally moves forward again to approach the front door between the windows.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/23.jpg" aria-label="Move left — hard">
+              <source src="media/demos/23.mp4" type="video/mp4">
+              <a href="media/demos/23.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Move left — hard</h3><span>Approach the closet doors, shift left into the hallway opening, then move forward toward the floor vase.</span></figcaption>
+          </figure>
+        </article>
+        <article class="video-card" data-group="indoor">
+          <figure>
+            <video controls playsinline preload="none" poster="media/demos/24.jpg" aria-label="Move right — hard">
+              <source src="media/demos/24.mp4" type="video/mp4">
+              <a href="media/demos/24.mp4">Download this demo</a>
+            </video>
+            <figcaption><h3>Move right — hard</h3><span>Approach the door at the end of the hallway, then turn right toward the bed and proceed forward to it.</span></figcaption>
+          </figure>
+        </article>
+      </div>
+      <div class="depth-scroll" data-group="depth" role="region" aria-label="Depth previews by flight task" tabindex="0" hidden>
+        <table class="depth-table" aria-label="Four views per flight task">
+          <thead>
+            <tr>
+              <th scope="col">Task</th>
+              <th scope="col">Current RGB</th>
+              <th scope="col">Warped RGB</th>
+              <th scope="col">Current depth</th>
+              <th scope="col">Future depth</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-shape="square">
+              <th scope="row"><strong>Outdoor</strong><span>Pass the sculpture on the right</span>
+                <button type="button" data-depth-play hidden>Play</button>
+              </th>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-pass-sculpture-current-rgb.jpg" aria-label="Pass the sculpture on the right: Current RGB">
+                <source src="media/depth/outdoor-pass-sculpture-current-rgb.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-pass-sculpture-current-rgb.mp4">Download Current RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-pass-sculpture-warped-rgb.jpg" aria-label="Pass the sculpture on the right: Warped RGB">
+                <source src="media/depth/outdoor-pass-sculpture-warped-rgb.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-pass-sculpture-warped-rgb.mp4">Download Warped RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-pass-sculpture-current-depth.jpg" aria-label="Pass the sculpture on the right: Current depth">
+                <source src="media/depth/outdoor-pass-sculpture-current-depth.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-pass-sculpture-current-depth.mp4">Download Current depth</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-pass-sculpture-future-depth.jpg" aria-label="Pass the sculpture on the right: Future depth">
+                <source src="media/depth/outdoor-pass-sculpture-future-depth.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-pass-sculpture-future-depth.mp4">Download Future depth</a>
+              </video></td>
+            </tr>
+            <tr>
+              <th scope="row"><strong>Indoor</strong><span>Shift left, then fly toward the door</span>
+                <button type="button" data-depth-play hidden>Play</button>
+              </th>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-left-current-rgb.jpg" aria-label="Shift left, then fly toward the door: Current RGB">
+                <source src="media/depth/indoor-left-current-rgb.mp4" type="video/mp4">
+                <a href="media/depth/indoor-left-current-rgb.mp4">Download Current RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-left-warped-rgb.jpg" aria-label="Shift left, then fly toward the door: Warped RGB">
+                <source src="media/depth/indoor-left-warped-rgb.mp4" type="video/mp4">
+                <a href="media/depth/indoor-left-warped-rgb.mp4">Download Warped RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-left-current-depth.jpg" aria-label="Shift left, then fly toward the door: Current depth">
+                <source src="media/depth/indoor-left-current-depth.mp4" type="video/mp4">
+                <a href="media/depth/indoor-left-current-depth.mp4">Download Current depth</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-left-future-depth.jpg" aria-label="Shift left, then fly toward the door: Future depth">
+                <source src="media/depth/indoor-left-future-depth.mp4" type="video/mp4">
+                <a href="media/depth/indoor-left-future-depth.mp4">Download Future depth</a>
+              </video></td>
+            </tr>
+            <tr data-shape="square">
+              <th scope="row"><strong>Outdoor</strong><span>Approach the car from the left</span>
+                <button type="button" data-depth-play hidden>Play</button>
+              </th>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-approach-car-current-rgb.jpg" aria-label="Approach the car from the left: Current RGB">
+                <source src="media/depth/outdoor-approach-car-current-rgb.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-approach-car-current-rgb.mp4">Download Current RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-approach-car-warped-rgb.jpg" aria-label="Approach the car from the left: Warped RGB">
+                <source src="media/depth/outdoor-approach-car-warped-rgb.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-approach-car-warped-rgb.mp4">Download Warped RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-approach-car-current-depth.jpg" aria-label="Approach the car from the left: Current depth">
+                <source src="media/depth/outdoor-approach-car-current-depth.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-approach-car-current-depth.mp4">Download Current depth</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/outdoor-approach-car-future-depth.jpg" aria-label="Approach the car from the left: Future depth">
+                <source src="media/depth/outdoor-approach-car-future-depth.mp4" type="video/mp4">
+                <a href="media/depth/outdoor-approach-car-future-depth.mp4">Download Future depth</a>
+              </video></td>
+            </tr>
+            <tr>
+              <th scope="row"><strong>Indoor</strong><span>Turn right and fly toward the bed</span>
+                <button type="button" data-depth-play hidden>Play</button>
+              </th>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-hard-right-current-rgb.jpg" aria-label="Turn right and fly toward the bed: Current RGB">
+                <source src="media/depth/indoor-hard-right-current-rgb.mp4" type="video/mp4">
+                <a href="media/depth/indoor-hard-right-current-rgb.mp4">Download Current RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-hard-right-warped-rgb.jpg" aria-label="Turn right and fly toward the bed: Warped RGB">
+                <source src="media/depth/indoor-hard-right-warped-rgb.mp4" type="video/mp4">
+                <a href="media/depth/indoor-hard-right-warped-rgb.mp4">Download Warped RGB</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-hard-right-current-depth.jpg" aria-label="Turn right and fly toward the bed: Current depth">
+                <source src="media/depth/indoor-hard-right-current-depth.mp4" type="video/mp4">
+                <a href="media/depth/indoor-hard-right-current-depth.mp4">Download Current depth</a>
+              </video></td>
+              <td><video playsinline muted preload="none" poster="media/depth/indoor-hard-right-future-depth.jpg" aria-label="Turn right and fly toward the bed: Future depth">
+                <source src="media/depth/indoor-hard-right-future-depth.mp4" type="video/mp4">
+                <a href="media/depth/indoor-hard-right-future-depth.mp4">Download Future depth</a>
+              </video></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="citation" class="chapter citation" aria-labelledby="citation-title">
+      <h2 id="citation-title">Citation</h2>
+      <div class="citation-card">
+        <div class="citation-bar">
+          <span>BibTeX</span>
+          <div><button type="button" id="copy-citation" hidden>Copy BibTeX</button><a href="media/citation.bib" download>Download</a></div>
+        </div>
+        <pre tabindex="0"><code id="bibtex">@misc{liu2026warpgeo,
+  title  = {Warp Your View, Rethink Your Action:
+            Geometry-Predictive VLA for Fine-Grained UAV Navigation},
+  author = {Liu, Le and Yang, Yuhang and Gao, Xuan and Tian, Zefan
+            and Zhang, Yiheng and Ye, Yuteng and Lv, Xueqiang
+            and Xu, Di and Zhang, Shizhou},
+  year   = {2026}
+}</code></pre>
+      </div>
+      <p class="copy-status" role="status"></p>
+    </section>
+
+    <footer class="footer">
+      <h2>Authors</h2>
+      <p>Le Liu, Yuhang Yang, Xuan Gao, Zefan Tian, Yiheng Zhang, Yuteng Ye, Xueqiang Lv, Di Xu, Shizhou Zhang</p>
+      <p>Northwestern Polytechnical University · Huawei Technologies Ltd.</p>
+    </footer>
+    </div>
+  </main>
+  <script src="page.js" defer></script>
+  <script src="demos.js" defer></script>
+</body>
+</html>
