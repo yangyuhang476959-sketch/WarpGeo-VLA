@@ -226,3 +226,8 @@ tbody th { font-weight: 500; }
 
 
 .paradigms .teaser .diagram { padding: 8px; background: #fdfdff; border-color: var(--line); }
+
+.hero .byline { max-width: 46rem; margin-top: 1.3rem; font-size: clamp(1rem, 1.35vw, 1.2rem); line-height: 1.7; font-weight: 600; }
+.byline span, .affiliations span { display: inline-block; }
+.hero .affiliations { display: flex; flex-wrap: wrap; gap: .15rem 1.2rem; margin-top: .4rem; font-size: .94rem; }
+.byline sup, .affiliations sup { color: var(--accent); font-size: .7em; }
