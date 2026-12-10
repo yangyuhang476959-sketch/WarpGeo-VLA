@@ -94,3 +94,78 @@ citationButton.addEventListener('click', async () => {
   }
 });
 
+
+// Let short vertical gestures turn a page. Taller chapters scroll normally
+// between their top and bottom reading positions.
+const pages = [stage, ...chapters];
+document.documentElement.style.scrollSnapType = 'none';
+
+function adjacentStop(direction) {
+  const viewport = document.documentElement.clientHeight;
+  const maxY = document.documentElement.scrollHeight - viewport;
+  const tops = pages.map(page => page.getBoundingClientRect().top + scrollY);
+  const index = tops.findLastIndex(top => top <= scrollY + 2);
+  if (index < 0) return null;
+  const bottom = i => Math.max(tops[i], pages[i].getBoundingClientRect().bottom + scrollY - viewport);
+  if (direction > 0 && index + 1 < pages.length &&
+      (index === 0 || scrollY >= bottom(index) - 2)) {
+    return Math.min(tops[index + 1], maxY);
+  }
+  if (direction < 0 && index > 0 && scrollY <= tops[index] + 2) {
+    return index === 1 ? 0 : bottom(index - 1);
+  }
+  return null;
+}
+
+function turnPage(top) {
+  window.scrollTo({ top, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+}
+
+function ownsGesture(target) {
+  return document.fullscreenElement || target.closest('video, input, textarea, select, [contenteditable="true"], dialog, pre');
+}
+
+let wheelEnd;
+let wheelDistance = 0;
+let wheelHandled = false;
+window.addEventListener('wheel', event => {
+  if (!event.cancelable || event.ctrlKey || event.shiftKey || ownsGesture(event.target) ||
+      Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  clearTimeout(wheelEnd);
+  wheelEnd = setTimeout(() => { wheelHandled = false; wheelDistance = 0; }, 180);
+  if (wheelHandled) { event.preventDefault(); return; }
+  const direction = Math.sign(event.deltaY);
+  const top = adjacentStop(direction);
+  if (top === null) { wheelDistance = 0; return; }
+  event.preventDefault();
+  const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+  if (Math.sign(wheelDistance) !== direction) wheelDistance = 0;
+  wheelDistance += event.deltaY * scale;
+  if (Math.abs(wheelDistance) < 8) return;
+  wheelHandled = true;
+  turnPage(top);
+}, { passive: false });
+
+let swipe;
+window.addEventListener('touchstart', event => {
+  swipe = null;
+  if (event.touches.length !== 1 || ownsGesture(event.target)) return;
+  const finger = event.touches[0];
+  swipe = { x: finger.clientX, y: finger.clientY, up: adjacentStop(-1), down: adjacentStop(1) };
+}, { passive: true });
+window.addEventListener('touchmove', event => {
+  if (!swipe || event.touches.length !== 1 || !event.cancelable) return;
+  const finger = event.touches[0];
+  const dy = swipe.y - finger.clientY;
+  const dx = swipe.x - finger.clientX;
+  if (Math.abs(dx) > Math.abs(dy)) { swipe = null; return; }
+  const top = dy > 0 ? swipe.down : swipe.up;
+  if (top === null) return;
+  event.preventDefault();
+  if (Math.abs(dy) >= 18 && !swipe.turned) {
+    swipe.turned = true;
+    turnPage(top);
+  }
+}, { passive: false });
+window.addEventListener('touchend', () => { swipe = null; }, { passive: true });
+window.addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
