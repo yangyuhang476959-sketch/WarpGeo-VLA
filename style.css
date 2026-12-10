@@ -78,7 +78,7 @@ th,td { padding: 11px 15px; border-top: 1px solid var(--line); text-align: right
 th:first-child { text-align: left; }
 thead { color: var(--muted); font-size: .9rem; background: #dce6f5; }
 tbody th { font-weight: 500; }
-.ours { color: #1d4079; background: #c9dcf4; font-weight: 700; }
+.ours { color: #1d4079; background: #c9dcf4; }
 .ours th { font-weight: 700; }
 .note { font-size: .9rem; }
 .note a { text-decoration: underline; text-underline-offset: 3px; }
